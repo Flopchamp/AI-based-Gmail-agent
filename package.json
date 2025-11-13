@@ -1,0 +1,32 @@
+{
+  "name": "gmail-contact-agent",
+  "version": "1.0.0",
+  "description": "AI-powered Gmail agent that automatically extracts and manages contacts from introduction emails",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "setup": "node src/setup.js"
+  },
+  "keywords": [
+    "gmail",
+    "ai",
+    "agent",
+    "contacts",
+    "automation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "googleapis": "^128.0.0",
+    "openai": "^4.20.0",
+    "@anthropic-ai/sdk": "^0.9.1",
+    "dotenv": "^16.3.1",
+    "winston": "^3.11.0",
+    "node-cron": "^3.0.3",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
