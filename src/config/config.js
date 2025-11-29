@@ -17,7 +17,7 @@ const config = {
   sheets: {
     spreadsheetId: process.env.GOOGLE_SHEET_ID,
     sheetName: 'Contacts',
-    headers: ['Name', 'Email', 'Phone', 'Description', 'Date Added'],
+  headers: ['Name', 'Email', 'Phone', 'Description', 'Category', 'Date Added'],
   },
 
   // AI Service Configuration

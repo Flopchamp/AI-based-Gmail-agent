@@ -61,7 +61,7 @@ class SheetsService {
       }
 
       // Check if headers exist
-      const range = `${this.sheetName}!A1:E1`;
+  const range = `${this.sheetName}!A1:F1`;
       const response = await this.sheets.spreadsheets.values.get({
         spreadsheetId: this.spreadsheetId,
         range: range,
@@ -90,7 +90,7 @@ class SheetsService {
    */
   async getAllContacts() {
     try {
-      const range = `${this.sheetName}!A2:E`;
+  const range = `${this.sheetName}!A2:F`;
       const response = await this.sheets.spreadsheets.values.get({
         spreadsheetId: this.spreadsheetId,
         range: range,
@@ -103,7 +103,8 @@ class SheetsService {
         email: row[1] || '',
         phone: row[2] || '',
         description: row[3] || '',
-        dateAdded: row[4] || '',
+        category: row[4] || '',
+        dateAdded: row[5] || '',
       }));
     } catch (error) {
       logger.error('Failed to get all contacts', error);
@@ -131,17 +132,17 @@ class SheetsService {
    */
   async addContact(contact) {
     try {
-      const { name, email, phone, description } = contact;
+      const { name, email, phone, description, category } = contact;
       const dateAdded = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
-      const range = `${this.sheetName}!A:E`;
+      const range = `${this.sheetName}!A:F`;
       const response = await this.sheets.spreadsheets.values.append({
         spreadsheetId: this.spreadsheetId,
         range: range,
         valueInputOption: 'RAW',
         insertDataOption: 'INSERT_ROWS',
         requestBody: {
-          values: [[name, email, phone, description, dateAdded]],
+          values: [[name, email, phone, description, category || '', dateAdded]],
         },
       });
 

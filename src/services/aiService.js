@@ -5,6 +5,61 @@ const { config } = require('../config/config');
 const logger = require('../utils/logger');
 
 class AIService {
+  /**
+   * Classify email into categories (introduction, meeting, follow-up, etc.)
+   */
+  async classifyEmail(subject, body) {
+    try {
+      const prompt = `Analyze the following email and classify it into one of these categories:\n- Introduction\n- Meeting Request\n- Follow-up\n- Business Opportunity\n- Event Invitation\n- Document Sharing\n- General Communication\n\nEmail Subject: ${subject}\n\nEmail Body:\n${body}\n\nRespond with ONLY a JSON object in this exact format:\n{\n  \"category\": \"CategoryName\",\n  \"confidence\": 0.0 to 1.0,\n  \"reasoning\": \"brief explanation\"\n}`;
+
+      let response;
+      if (this.service === 'gemini') {
+        const fullPrompt = `You are an expert at classifying emails. Always respond with valid JSON only.\n\n${prompt}`;
+        const result = await this.model.generateContent(fullPrompt);
+        const text = result.response.text();
+        const parsed = JSON.parse(text);
+        logger.debug(`Email classification result: ${JSON.stringify(parsed)}`);
+        return parsed;
+      } else if (this.service === 'openai') {
+        response = await this.client.chat.completions.create({
+          model: config.ai.openai.model,
+          messages: [
+            {
+              role: 'system',
+              content: 'You are an expert at classifying emails. Always respond with valid JSON only.',
+            },
+            {
+              role: 'user',
+              content: prompt,
+            },
+          ],
+          temperature: 0.3,
+          response_format: { type: 'json_object' },
+        });
+        const result = JSON.parse(response.choices[0].message.content);
+        logger.debug(`Email classification result: ${JSON.stringify(result)}`);
+        return result;
+      } else if (this.service === 'claude') {
+        response = await this.client.messages.create({
+          model: config.ai.claude.model,
+          max_tokens: 1024,
+          messages: [
+            {
+              role: 'user',
+              content: prompt,
+            },
+          ],
+          temperature: 0.3,
+        });
+        const result = JSON.parse(response.content[0].text);
+        logger.debug(`Email classification result: ${JSON.stringify(result)}`);
+        return result;
+      }
+    } catch (error) {
+      logger.error('Failed to classify email', error);
+      throw error;
+    }
+  }
   constructor() {
     this.service = config.ai.service;
     this.client = null;

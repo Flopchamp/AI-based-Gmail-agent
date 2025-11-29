@@ -151,63 +151,49 @@ class ContactAgent {
 
       logger.info(`📬 Email from target sender: "${subject}"`);
 
-      // Check if it's an introduction email
-      const isIntro = await this.isIntroductionEmail(subject, body);
-      
-      if (!isIntro) {
-        logger.info('❌ Not an introduction email, skipping');
-        this.processedMessageIds.add(messageId);
-        await this.gmailService.addLabel(messageId, 'Not-Introduction');
-        return;
-      }
+      // Classify the email
+      const classification = await this.aiService.classifyEmail(subject, body);
+      logger.info(`📂 Email classified as: ${classification.category} (confidence: ${Math.round(classification.confidence * 100)}%)`);
+      await this.gmailService.addLabel(messageId, classification.category.replace(/ /g, '-'));
 
-      logger.info('✅ Detected as introduction email');
-
-      // Extract contact information
-      const contactInfo = await this.extractContactInfo(subject, body);
-      
-      if (!contactInfo) {
-        logger.warn('⚠️  Failed to extract contact information');
-        this.processedMessageIds.add(messageId);
-        await this.gmailService.addLabel(messageId, 'Extraction-Failed');
-        return;
-      }
-
-      logger.info(`👤 Extracted contact: ${contactInfo.name} (${contactInfo.email})`);
-
-      // Check if contact already exists
-      const existingContact = await this.findContactInSheet(contactInfo.email);
-
-      if (existingContact) {
-        logger.info(`📝 Contact already exists at row ${existingContact.rowNumber}`);
-        
-        // Improve the description with new information
-        const improvedDescription = await this.improveDescription(
-          existingContact.description,
-          body
-        );
-
-        // Update only if description actually improved
-        if (improvedDescription !== existingContact.description) {
-          await this.updateContactDescription(
-            existingContact.rowNumber,
-            improvedDescription
-          );
-          logger.info('🔄 Description updated with new information');
-        } else {
-          logger.info('ℹ️  Description unchanged');
+      if (classification.category === 'Introduction') {
+        // Extract contact information
+        const contactInfo = await this.extractContactInfo(subject, body);
+        if (!contactInfo) {
+          logger.warn('⚠️  Failed to extract contact information');
+          this.processedMessageIds.add(messageId);
+          await this.gmailService.addLabel(messageId, 'Extraction-Failed');
+          return;
         }
-
-        await this.gmailService.addLabel(messageId, 'Contact-Updated');
-      } else {
-        // Add new contact
-        await this.addContactToSheet(contactInfo);
-        await this.gmailService.addLabel(messageId, 'Contact-Added');
+        logger.info(`👤 Extracted contact: ${contactInfo.name} (${contactInfo.email})`);
+        // Check if contact already exists
+        const existingContact = await this.findContactInSheet(contactInfo.email);
+        if (existingContact) {
+          logger.info(`📝 Contact already exists at row ${existingContact.rowNumber}`);
+          // Improve the description with new information
+          const improvedDescription = await this.improveDescription(
+            existingContact.description,
+            body
+          );
+          // Update only if description actually improved
+          if (improvedDescription !== existingContact.description) {
+            await this.updateContactDescription(
+              existingContact.rowNumber,
+              improvedDescription
+            );
+            logger.info('🔄 Description updated with new information');
+          } else {
+            logger.info('ℹ️  Description unchanged');
+          }
+          await this.gmailService.addLabel(messageId, 'Contact-Updated');
+        } else {
+          // Add new contact (with category)
+          await this.addContactToSheet({ ...contactInfo, category: classification.category });
+          await this.gmailService.addLabel(messageId, 'Contact-Added');
+        }
       }
-
       // Mark as processed
       this.processedMessageIds.add(messageId);
-      
       logger.info(`✅ Successfully processed message ${messageId}\n`);
     } catch (error) {
       logger.error(`Failed to process message ${messageId}`, error);
